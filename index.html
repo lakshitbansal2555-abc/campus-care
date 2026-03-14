@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Care Pro - CUJ Issue Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: rgba(255,255,255,0.84);
+      --bg-soft: rgba(255,255,255,0.92);
+      --text-main: #0f172a;
+      --text-soft: #475569;
+      --border: rgba(148, 163, 184, 0.22);
+      --shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+      --shadow-strong: 0 25px 60px rgba(15, 23, 42, 0.14);
+    }
+
+    .dark {
+      --bg-main: #020617;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-soft: rgba(15, 23, 42, 0.92);
+      --text-main: #f8fafc;
+      --text-soft: #cbd5e1;
+      --border: rgba(148, 163, 184, 0.14);
+      --shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      --shadow-strong: 0 28px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      transition: background .3s ease, color .3s ease;
+      overflow-x: hidden;
+      font-feature-settings: "ss01" on, "cv01" on;
+    }
+
+    .bg-mesh {
+      background:
+        radial-gradient(circle at 8% 18%, rgba(168, 85, 247, 0.50), transparent 22%),
+        radial-gradient(circle at 85% 15%, rgba(59, 130, 246, 0.42), transparent 25%),
+        radial-gradient(circle at 85% 78%, rgba(6, 182, 212, 0.26), transparent 25%),
+        linear-gradient(135deg, #3b0764 0%, #5b21b6 32%, #2563eb 70%, #0891b2 100%);
+    }
+
+    .hero-glow::before,
+    .hero-glow::after {
+      content: "";
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(60px);
+      opacity: .45;
+      pointer-events: none;
+      animation: floatBlob 10s ease-in-out infinite;
+    }
+
+    .hero-glow::before {
+      width: 220px;
+      height: 220px;
+      top: -40px;
+      right: 8%;
+      background: rgba(255,255,255,.16);
+    }
+
+    .hero-glow::after {
+      width: 180px;
+      height: 180px;
+      bottom: -30px;
+      left: 10%;
+      background: rgba(255,255,255,.12);
+      animation-delay: -4s;
+    }
+
+    .glass {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .surface {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.04);
+    }
+
+    .surface-soft {
+      background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.28));
+      border: 1px solid var(--border);
+    }
+
+    .dark .surface-soft {
+      background: linear-gradient(180deg, rgba(30,41,59,.65), rgba(15,23,42,.55));
+    }
+
+    .spinner { animation: spin 1s linear infinite; }
+    @keyframes spin {
+      from { transform: rotate(0deg);}
+      to { transform: rotate(360deg);}
+    }
+
+    .fade-up {
+      animation: fadeUp .55s cubic-bezier(.22,.61,.36,1) both;
+    }
+
+    .fade-scale {
+      animation: fadeScale .42s cubic-bezier(.22,.61,.36,1) both;
+    }
+
+    .slide-in-left {
+      animation: slideLeft .55s cubic-bezier(.22,.61,.36,1) both;
+    }
+
+    .stagger-1 { animation-delay: .05s; }
+    .stagger-2 { animation-delay: .11s; }
+    .stagger-3 { animation-delay: .17s; }
+    .stagger-4 { animation-delay: .23s; }
+    .stagger-5 { animation-delay: .29s; }
+    .stagger-6 { animation-delay: .35s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeScale {
+      from { opacity: 0; transform: translateY(12px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes slideLeft {
+      from { opacity: 0; transform: translateX(-28px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .toast-enter { animation: toastIn .35s cubic-bezier(.22,.61,.36,1); }
+    @keyframes toastIn {
+      from { transform: translateX(30px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: rgba(255,255,255,.55);
+      transform-origin: left center;
+      animation: toastBar 2.8s linear forwards;
+    }
+
+    @keyframes toastBar {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    .skeleton {
+      background: linear-gradient(90deg, rgba(148,163,184,.12) 25%, rgba(148,163,184,.28) 37%, rgba(148,163,184,.12) 63%);
+      background-size: 400% 100%;
+      animation: pulseShimmer 1.4s ease infinite;
+    }
+
+    @keyframes pulseShimmer {
+      0% { background-position: 100% 0; }
+      100% { background-position: 0 0; }
+    }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .premium-card {
+      transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .premium-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,.08) 35%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform .8s ease;
+      pointer-events: none;
+    }
+
+    .premium-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-strong);
+      border-color: rgba(99,102,241,.25);
+    }
+
+    .premium-card:hover::before {
+      transform: translateX(120%);
+    }
+
+    .stat-tile {
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+
+    .stat-tile:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: var(--shadow-strong);
+    }
+
+    .glow-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+      box-shadow: 0 12px 28px rgba(79, 70, 229, .28);
+    }
+
+    .glow-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 15%, rgba(255,255,255,.4) 50%, transparent 85%);
+      transform: translateX(-150%);
+      transition: transform .8s ease;
+    }
+
+    .glow-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.02);
+      box-shadow: 0 16px 34px rgba(79, 70, 229, .36);
+    }
+
+    .glow-btn:hover::before {
+      transform: translateX(150%);
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(30px);
+      pointer-events: none;
+      opacity: .45;
+      animation: floatBlob 12s ease-in-out infinite;
+    }
+
+    .blob-1 {
+      width: 180px;
+      height: 180px;
+      top: 60px;
+      right: 80px;
+      background: rgba(255,255,255,.16);
+    }
+
+    .blob-2 {
+      width: 140px;
+      height: 140px;
+      bottom: 90px;
+      right: 30%;
+      background: rgba(125,211,252,.18);
+      animation-delay: -4s;
+    }
+
+    .blob-3 {
+      width: 120px;
+      height: 120px;
+      bottom: 35px;
+      left: 10%;
+      background: rgba(196,181,253,.16);
+      animation-delay: -7s;
+    }
+
+    @keyframes floatBlob {
+      0%,100% { transform: translateY(0px) translateX(0px) scale(1); }
+      50% { transform: translateY(-18px) translateX(8px) scale(1.04); }
+    }
+
+    .modal-backdrop {
+      animation: fadeBackdrop .28s ease both;
+    }
+
+    .modal-panel {
+      animation: modalIn .35s cubic-bezier(.22,.61,.36,1) both;
+    }
+
+    @keyframes fadeBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(16px) scale(.965); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .progress-ring-wrap {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      margin: 0 auto;
+    }
+
+    .progress-ring {
+      width: 108px;
+      height: 108px;
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 10;
+      stroke-linecap: round;
+    }
+
+    .progress-ring .track {
+      stroke: rgba(148,163,184,.18);
+    }
+
+    .progress-ring .bar {
+      stroke: url(#ringGradient);
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      animation: ringFill 1.4s ease forwards;
+    }
+
+    @keyframes ringFill {
+      to { stroke-dashoffset: var(--progress-offset); }
+    }
+
+    .counter {
+      display: inline-block;
+      min-width: 1ch;
+    }
+
+    .hero-tilt {
+      transform-style: preserve-3d;
+      transition: transform .18s ease;
+    }
+
+    .floating-card {
+      animation: cardFloat 5.5s ease-in-out infinite;
+    }
+
+    @keyframes cardFloat {
+      0%,100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .soft-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(148,163,184,.35), transparent);
+    }
+
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media (max-width: 1024px) {
+      .premium-card:hover { transform: none; }
+      .hero-tilt { transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="min-h-screen">
+    <div class="min-h-screen bg-mesh flex items-center justify-center">
+      <div class="text-white text-center px-6">
+        <div class="spinner mb-4 mx-auto w-12 h-12 border-4 border-white border-t-transparent rounded-full"></div>
+        <p class="text-xl font-semibold">Loading Campus Care Pro...</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCKGvAThkNNOlNTphWXkkUUH0h5a0w5D_4",
+  authDomain: "campus-care-f5084.firebaseapp.com",
+  projectId: "campus-care-f5084",
+  storageBucket: "campus-care-f5084.firebasestorage.app",
+  messagingSenderId: "373065806163",
+  appId: "1:373065806163:web:cd466558454dbd31ac71a6",
+  measurementId: "G-TKW0Z993L3"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const storage = firebase.storage();
+
+let currentUser = null;
+let allIssues = [];
+let activeView = 'dashboard';
+let adminFilterStatus = 'all';
+let searchTerm = '';
+let selectedSort = 'latest';
+let filterCategory = 'all';
+let filterPriority = 'all';
+let filterDate = 'all';
+let showForm = false;
+let selectedIssue = null;
+let sidebarOpen = false;
+let isLoading = true;
+let chartRef = null;
+let darkMode = localStorage.getItem('campusCareTheme') === 'dark';
+let adminNoteDraft = '';
+let commentDraft = '';
+let imageFile = null;
+let imagePreview = '';
+let editingIssueId = null;
+
+const ADMIN_EMAIL = 'lakshitbansal09@gmail.com';
+const categoryEmojis = {
+  Equipment: '🔧',
+  Plumbing: '💧',
+  Electrical: '⚡',
+  Internet: '📶',
+  Classroom: '📚',
+  Cleanliness: '🧹',
+  Security: '🛡️',
+  Other: '❗'
+};
+const categories = Object.keys(categoryEmojis);
+const locationOptions = [
+  'Hostel A', 'Hostel B', 'Hostel C', 'Academic Block 1', 'Academic Block 2',
+  'Library', 'Cafeteria', 'Sports Complex', 'Admin Block', 'Lab Building',
+  'Classroom Wing', 'Other'
+];
+
+let formData = getEmptyForm();
+
+function getEmptyForm() {
+  return {
+    category: '',
+    location: '',
+    description: '',
+    priority: 'medium',
+    building: '',
+    dueDate: '',
+    exactSpot: ''
+  };
+}
+
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', darkMode);
+  localStorage.setItem('campusCareTheme', darkMode ? 'dark' : 'light');
+}
+applyTheme();
+
+function showToast(message, type = 'info') {
+  const host = document.getElementById('toastHost');
+  if (!host) return;
+
+  const config = {
+    success: { bg: 'from-emerald-500 to-green-600', icon: '✅' },
+    error: { bg: 'from-red-500 to-rose-600', icon: '⛔' },
+    info: { bg: 'from-blue-500 to-indigo-600', icon: 'ℹ️' },
+    warning: { bg: 'from-amber-500 to-orange-500', icon: '⚠️' }
+  };
+
+  const item = config[type] || config.info;
+  const toast = document.createElement('div');
+  toast.className = `toast-enter relative overflow-hidden text-white px-4 py-3 rounded-2xl shadow-2xl bg-gradient-to-r ${item.bg} min-w-[260px] max-w-[340px]`;
+  toast.innerHTML = `
+    <div class="flex items-start gap-3">
+      <div class="text-lg">${item.icon}</div>
+      <div class="pr-2 text-sm font-medium leading-6">${message}</div>
+    </div>
+    <div class="toast-bar"></div>
+  `;
+  host.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(20px)';
+    toast.style.transition = 'all .25s ease';
+    setTimeout(() => toast.remove(), 250);
+  }, 2800);
+}
+
+function formatDate(ts) {
+  const d = new Date(ts || Date.now());
+  return d.toLocaleDateString() + ' • ' + d.toLocaleTimeString();
+}
+
+function getStatusText(status) {
+  return status === 'resolved' ? 'Resolved' : status === 'in_progress' ? 'In Progress' : 'Pending';
+}
+function getStatusBadge(status) {
+  return status === 'resolved'
+    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+    : status === 'in_progress'
+    ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+    : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300';
+}
+function getPriorityBadge(priority) {
+  return priority === 'high'
+    ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'
+    : priority === 'medium'
+    ? 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300'
+    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
+}
+
+function getFilteredIssues() {
+  let issues = [...allIssues];
+
+  if (currentUser?.role === 'student') {
+    issues = issues.filter(i => i.userId === currentUser.uid);
+  }
+
+  if (currentUser?.role === 'admin' && adminFilterStatus !== 'all') {
+    issues = issues.filter(i => i.status === adminFilterStatus);
+  }
+
+  if (filterCategory !== 'all') issues = issues.filter(i => i.category === filterCategory);
+  if (filterPriority !== 'all') issues = issues.filter(i => i.priority === filterPriority);
+
+  if (searchTerm) {
+    const q = searchTerm.toLowerCase();
+    issues = issues.filter(i =>
+      [i.issueCode, i.category, i.location, i.description, i.userName, i.userEmail, i.building]
+        .some(v => (v || '').toLowerCase().includes(q))
+    );
+  }
+
+  if (filterDate === 'today') {
+    const today = new Date().toDateString();
+    issues = issues.filter(i => new Date(i.createdAt || i.timestamp || Date.now()).toDateString() === today);
+  } else if (filterDate === 'week') {
+    const start = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    issues = issues.filter(i => (i.createdAt || i.timestamp || 0) >= start);
+  } else if (filterDate === 'month') {
+    const start = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    issues = issues.filter(i => (i.createdAt || i.timestamp || 0) >= start);
+  }
+
+  const sorters = {
+    latest: (a,b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0),
+    oldest: (a,b) => (a.createdAt || a.timestamp || 0) - (b.createdAt || b.timestamp || 0),
+    priority: (a,b) => ({high:3,medium:2,low:1}[b.priority||'low'] - ({high:3,medium:2,low:1}[a.priority||'low'])),
+    status: (a,b) => ({pending:3,in_progress:2,resolved:1}[b.status||'pending'] - ({pending:3,in_progress:2,resolved:1}[a.status||'pending']))
+  };
+
+  issues.sort(sorters[selectedSort] || sorters.latest);
+  return issues;
+}
+
+function makeIssueCode(index) {
+  const year = new Date().getFullYear();
+  return `CUJ-${year}-${String(index).padStart(3, '0')}`;
+}
+
+function buildTimeline(issue) {
+  const arr = issue.timeline || [];
+  return arr.map(item => `
+    <div class="flex gap-4">
+      <div class="mt-1.5 w-3 h-3 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 shadow-lg shadow-purple-500/30"></div>
+      <div class="min-w-0">
+        <p class="font-semibold">${item.title}</p>
+        <p class="text-sm opacity-80 mt-1">${item.note || ''}</p>
+        <p class="text-xs opacity-60 mt-1.5">${formatDate(item.at)}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function createEmptyState() {
+  return `
+    <div class="surface rounded-[30px] p-12 text-center fade-scale">
+      <div class="mx-auto w-24 h-24 rounded-[28px] bg-gradient-to-br from-purple-500/15 to-blue-500/15 flex items-center justify-center text-5xl mb-5">📭</div>
+      <h3 class="text-2xl font-black mb-2">No issues found</h3>
+      <p class="opacity-70 mb-6 max-w-md mx-auto">Try changing your filters, searching differently, or create a new issue to get started.</p>
+      <button onclick="toggleForm(true)" class="glow-btn px-6 py-3 rounded-2xl text-white bg-gradient-to-r from-purple-600 to-blue-600 font-semibold">
+        Report New Issue
+      </button>
+    </div>
+  `;
+}
+
+function renderSkeletons() {
+  return Array.from({length: 3}).map((_, index) => `
+    <div class="surface rounded-[28px] p-6 fade-up stagger-${index + 1}">
+      <div class="skeleton h-6 w-44 rounded-xl mb-5"></div>
+      <div class="skeleton h-4 w-60 rounded-lg mb-3"></div>
+      <div class="skeleton h-4 w-full rounded-lg mb-2"></div>
+      <div class="skeleton h-4 w-10/12 rounded-lg mb-6"></div>
+      <div class="flex gap-3">
+        <div class="skeleton h-11 w-28 rounded-2xl"></div>
+        <div class="skeleton h-11 w-28 rounded-2xl"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function login() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(err => showToast(err.message, 'error'));
+}
+function logout() { auth.signOut(); }
+function toggleTheme() { darkMode = !darkMode; applyTheme(); render(); setTimeout(() => { renderCharts(); initCounters(); initHeroTilt(); }, 50); }
+function toggleSidebar(force = null) { sidebarOpen = force !== null ? force : !sidebarOpen; render(); setTimeout(() => { renderCharts(); initCounters(); initHeroTilt(); }, 50); }
+function toggleForm(force = null) { showForm = force !== null ? force : !showForm; if (!showForm) resetForm(); render(); setTimeout(() => { renderCharts(); initCounters(); initHeroTilt(); }, 50); }
+function resetForm() { formData = getEmptyForm(); imageFile = null; imagePreview = ''; editingIssueId = null; }
+function openView(view) { activeView = view; sidebarOpen = false; render(); setTimeout(() => { renderCharts(); initCounters(); initHeroTilt(); }, 80); }
+function openIssue(issueId) { selectedIssue = allIssues.find(i => i.id === issueId) || null; commentDraft = ''; adminNoteDraft = selectedIssue?.adminNotes || ''; render(); setTimeout(() => { initCounters(); initHeroTilt(); }, 40); }
+function closeIssueModal() { selectedIssue = null; render(); setTimeout(() => { initCounters(); initHeroTilt(); }, 40); }
+function setAdminFilter(v) { adminFilterStatus = v; render(); setTimeout(() => { renderCharts(); initCounters(); }, 50); }
+
+function onImageSelected(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  imageFile = file;
+  const reader = new FileReader();
+  reader.onload = e => { imagePreview = e.target.result; render(); setTimeout(() => { renderCharts(); initCounters(); }, 40); };
+  reader.readAsDataURL(file);
+}
+
+function generateDuplicateHint() {
+  const match = allIssues.find(i =>
+    i.userId === currentUser.uid &&
+    (i.location || '').toLowerCase() === (formData.location || '').toLowerCase() &&
+    i.category === formData.category &&
+    i.status !== 'resolved'
+  );
+  return match ? `Similar open issue found: ${match.issueCode}` : '';
+}
+
+async function uploadIssueImage(issueId) {
+  if (!imageFile) return '';
+  const ref = storage.ref(`issues/${currentUser.uid}/${issueId}_${Date.now()}_${imageFile.name}`);
+  await ref.put(imageFile);
+  return await ref.getDownloadURL();
+}
+
+function calculateEscalation(createdAt, status) {
+  if (status === 'resolved') return false;
+  return Date.now() - (createdAt || 0) > 5 * 24 * 60 * 60 * 1000;
+}
+
+async function submitIssue() {
+  const duplicateHint = generateDuplicateHint();
+
+  if (!formData.category || !formData.location || !formData.description || !formData.building) {
+    showToast('Please fill all required fields.', 'warning');
+    return;
+  }
+
+  try {
+    const issueId = editingIssueId || db.ref('issues').push().key;
+    const index = allIssues.length + 1;
+    const issueCode = editingIssueId
+      ? (allIssues.find(i => i.id === editingIssueId)?.issueCode || makeIssueCode(index))
+      : makeIssueCode(index);
+
+    let imageUrl = editingIssueId ? (allIssues.find(i => i.id === editingIssueId)?.imageUrl || '') : '';
+    if (imageFile) imageUrl = await uploadIssueImage(issueId);
+
+    const now = Date.now();
+    const existing = allIssues.find(i => i.id === editingIssueId);
+
+    const issueData = {
+      id: issueId,
+      issueCode,
+      category: formData.category,
+      location: formData.location,
+      building: formData.building,
+      exactSpot: formData.exactSpot,
+      description: formData.description,
+      priority: formData.priority,
+      dueDate: formData.dueDate || '',
+      userId: currentUser.uid,
+      userName: currentUser.displayName || 'User',
+      userEmail: currentUser.email || '',
+      status: existing?.status || 'pending',
+      resolvedBy: existing?.resolvedBy || '',
+      adminNotes: existing?.adminNotes || '',
+      imageUrl,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+      emailSent: true,
+      notificationText: 'Issue submitted successfully',
+      escalated: calculateEscalation(existing?.createdAt || now, existing?.status || 'pending'),
+      comments: existing?.comments || [],
+      timeline: existing?.timeline || [
+        { title: 'Issue created', note: 'Issue submitted by student', at: now }
+      ],
+      duplicateHint: duplicateHint || existing?.duplicateHint || ''
+    };
+
+    await db.ref(`issues/${issueId}`).set(issueData);
+    showToast(editingIssueId ? 'Issue updated successfully.' : 'Issue submitted successfully.', 'success');
+    toggleForm(false);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+function editIssue(issueId) {
+  const issue = allIssues.find(i => i.id === issueId);
+  if (!issue || issue.status === 'resolved') return;
+
+  editingIssueId = issueId;
+  formData = {
+    category: issue.category || '',
+    location: issue.location || '',
+    description: issue.description || '',
+    priority: issue.priority || 'medium',
+    building: issue.building || '',
+    dueDate: issue.dueDate || '',
+    exactSpot: issue.exactSpot || ''
+  };
+  imagePreview = issue.imageUrl || '';
+  showForm = true;
+  activeView = 'issues';
+  render();
+  setTimeout(() => { initCounters(); initHeroTilt(); }, 40);
+}
+
+async function deleteIssue(issueId) {
+  const issue = allIssues.find(i => i.id === issueId);
+  if (!issue || issue.status === 'resolved') return showToast('Resolved issue cannot be deleted.', 'warning');
+  if (!confirm('Delete this issue?')) return;
+  await db.ref(`issues/${issueId}`).remove();
+  showToast('Issue deleted.', 'success');
+}
+
+async function updateIssueStatus(issueId, status) {
+  const issue = allIssues.find(i => i.id === issueId);
+  if (!issue) return;
+  const timeline = [...(issue.timeline || []), {
+    title: `Status changed to ${getStatusText(status)}`,
+    note: `Updated by ${currentUser.displayName || 'Admin'}`,
+    at: Date.now()
+  }];
+
+  await db.ref(`issues/${issueId}`).update({
+    status,
+    updatedAt: Date.now(),
+    resolvedBy: status === 'resolved'
+      ? (currentUser.displayName || currentUser.email || 'Admin')
+      : (issue.resolvedBy || ''),
+    notificationText: `Your issue ${issue.issueCode} is now ${getStatusText(status)}.`,
+    timeline,
+    escalated: calculateEscalation(issue.createdAt, status)
+  });
+  showToast(`Issue marked as ${getStatusText(status)}.`, 'success');
+}
+
+async function saveComment() {
+  if (!selectedIssue || !commentDraft.trim()) return;
+
+  const comments = [...(selectedIssue.comments || []), {
+    text: commentDraft.trim(),
+    by: currentUser.displayName || currentUser.email || 'User',
+    role: currentUser.role,
+    at: Date.now()
+  }];
+  const timeline = [...(selectedIssue.timeline || []), {
+    title: 'New comment added',
+    note: commentDraft.trim(),
+    at: Date.now()
+  }];
+
+  await db.ref(`issues/${selectedIssue.id}`).update({ comments, timeline });
+  commentDraft = '';
+  showToast('Comment added.', 'success');
+}
+
+async function saveAdminNotes() {
+  if (!selectedIssue || currentUser.role !== 'admin') return;
+  const timeline = [...(selectedIssue.timeline || []), {
+    title: 'Admin note updated',
+    note: adminNoteDraft.trim() || 'Notes cleared',
+    at: Date.now()
+  }];
+  await db.ref(`issues/${selectedIssue.id}`).update({ adminNotes: adminNoteDraft.trim(), timeline });
+  showToast('Admin notes saved.', 'success');
+}
+
+function bindFormValues() {
+  const ids = ['categorySelect','locationInput','buildingSelect','spotInput','dueDateInput','descriptionInput'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id === 'categorySelect') formData.category = el.value;
+    if (id === 'locationInput') formData.location = el.value.trim();
+    if (id === 'buildingSelect') formData.building = el.value;
+    if (id === 'spotInput') formData.exactSpot = el.value.trim();
+    if (id === 'dueDateInput') formData.dueDate = el.value;
+    if (id === 'descriptionInput') formData.description = el.value.trim();
+  });
+}
+
+function getStats(sourceIssues) {
+  const total = sourceIssues.length;
+  const pending = sourceIssues.filter(i => i.status === 'pending').length;
+  const inProgress = sourceIssues.filter(i => i.status === 'in_progress').length;
+  const resolved = sourceIssues.filter(i => i.status === 'resolved').length;
+  const high = sourceIssues.filter(i => i.priority === 'high').length;
+  const emergency = sourceIssues.filter(i => i.priority === 'high' && i.status !== 'resolved').length;
+  const open = sourceIssues.filter(i => i.status !== 'resolved').length;
+  const locations = {};
+  const cats = {};
+  const monthly = {};
+
+  sourceIssues.forEach(i => {
+    locations[i.building || i.location || 'Unknown'] = (locations[i.building || i.location || 'Unknown'] || 0) + 1;
+    cats[i.category || 'Other'] = (cats[i.category || 'Other'] || 0) + 1;
+    const month = new Date(i.createdAt || i.timestamp || Date.now()).toLocaleString('en-US', { month: 'short' });
+    monthly[month] = (monthly[month] || 0) + 1;
+  });
+
+  const mostReportedLocation = Object.entries(locations).sort((a,b) => b[1]-a[1])[0]?.[0] || '-';
+  const mostCommonCategory = Object.entries(cats).sort((a,b) => b[1]-a[1])[0]?.[0] || '-';
+
+  return { total, pending, inProgress, resolved, high, emergency, open, mostReportedLocation, mostCommonCategory, monthly };
+}
+
+function renderLogin() {
+  return `
+  <div class="min-h-screen bg-mesh relative overflow-hidden flex items-center justify-center px-4 py-10">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="w-full max-w-6xl grid lg:grid-cols-2 gap-12 items-center relative z-10">
+      <div class="hidden lg:block text-white fade-up">
+        <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 mb-7 border border-white/20">
+          <span>✨</span><span class="text-sm font-medium">Smart campus issue management</span>
+        </div>
+        <h1 class="text-6xl font-black leading-tight mb-5">Campus Care Pro</h1>
+        <p class="text-2xl text-white/90 mb-4">Beautiful, practical and ready for real use.</p>
+        <p class="text-white/75 text-lg leading-8 max-w-xl">Track complaints, images, comments, analytics, escalation, timelines, and status updates in one polished system.</p>
+      </div>
+
+      <div class="glass fade-scale rounded-[34px] p-8 md:p-10 max-w-md w-full mx-auto shadow-2xl text-center text-white relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-white/8 to-transparent pointer-events-none"></div>
+        <div class="relative z-10">
+          <div class="mx-auto mb-6 w-24 h-24 rounded-[28px] bg-white/15 flex items-center justify-center text-3xl font-bold shadow-2xl floating-card">CUJ</div>
+          <h1 class="text-3xl font-bold mb-2">Campus Care Pro</h1>
+          <p class="text-white/80 mb-8">Central University of Jammu</p>
+          <button onclick="login()" class="glow-btn w-full bg-white text-slate-800 font-semibold py-4 px-6 rounded-2xl hover:bg-slate-100 transition flex items-center justify-center gap-3 shadow-lg">
+            <span>🔐</span><span>Sign in with Google</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="toastHost" class="fixed top-5 right-5 z-[100] space-y-3"></div>
+  </div>`;
+}
+
+function renderIssueCard(issue, index = 0) {
+  const canModify = currentUser.role === 'student' && issue.userId === currentUser.uid && issue.status !== 'resolved';
+  const staggerClass = `stagger-${Math.min((index % 6) + 1, 6)}`;
+
+  return `
+    <div onclick="openIssue('${issue.id}')" class="surface premium-card fade-up ${staggerClass} rounded-[28px] p-6 md:p-7 cursor-pointer">
+      <div class="flex flex-col xl:flex-row gap-6 xl:items-start xl:justify-between">
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <div class="w-14 h-14 rounded-[20px] bg-gradient-to-br from-purple-500/15 to-blue-500/15 flex items-center justify-center text-2xl shadow-inner">
+              ${categoryEmojis[issue.category] || '📌'}
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-[1.45rem] leading-tight font-black">${issue.category}</h3>
+              <p class="text-sm opacity-70 mt-0.5">${issue.issueCode}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(issue.status)}">${getStatusText(issue.status)}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold ${getPriorityBadge(issue.priority)}">${issue.priority} priority</span>
+            ${issue.escalated ? '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400">Escalated</span>' : ''}
+          </div>
+
+          <p class="font-medium opacity-80 mb-3">📍 ${issue.location} • ${issue.building || '-'}</p>
+          <p class="opacity-80 line-clamp-2 leading-7 mb-4">${issue.description}</p>
+
+          ${issue.duplicateHint ? `
+            <p class="text-xs mb-4 text-amber-500 bg-amber-500/10 border border-amber-500/15 rounded-xl px-3 py-2 inline-flex">
+              ${issue.duplicateHint}
+            </p>` : ''}
+
+          <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs opacity-65">
+            <span>👤 ${issue.userName}</span>
+            <span>✉️ ${issue.userEmail}</span>
+            <span>🕒 ${formatDate(issue.createdAt)}</span>
+            ${issue.resolvedBy ? `<span>✅ ${issue.resolvedBy}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 xl:min-w-[176px]" onclick="event.stopPropagation()">
+          ${currentUser.role === 'admin' ? `
+            <button onclick="updateIssueStatus('${issue.id}','in_progress')" class="px-4 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition">
+              In Progress
+            </button>
+            <button onclick="updateIssueStatus('${issue.id}','resolved')" class="px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">
+              Resolve
+            </button>
+          ` : ''}
+
+          ${canModify ? `
+            <button onclick="editIssue('${issue.id}')" class="px-4 py-3 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-semibold transition">
+              Edit
+            </button>
+            <button onclick="deleteIssue('${issue.id}')" class="px-4 py-3 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-semibold transition">
+              Delete
+            </button>
+          ` : ''}
+
+          <button onclick="openIssue('${issue.id}')" class="px-4 py-3 rounded-2xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold transition">
+            View Details
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderProgressRing(label, value) {
+  const percent = Math.max(0, Math.min(100, value || 0));
+  const circumference = 283;
+  const offset = circumference - (circumference * percent / 100);
+
+  return `
+    <div class="surface rounded-[28px] p-6 text-center fade-scale">
+      <div class="progress-ring-wrap mb-4">
+        <svg class="progress-ring" viewBox="0 0 108 108" style="--progress-offset:${offset}">
+          <defs>
+            <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#8b5cf6"></stop>
+              <stop offset="100%" stop-color="#3b82f6"></stop>
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="54" cy="54" r="45"></circle>
+          <circle class="bar" cx="54" cy="54" r="45"></circle>
+        </svg>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <div>
+            <div class="text-2xl font-black">${percent}%</div>
+          </div>
+        </div>
+      </div>
+      <p class="text-sm opacity-70">${label}</p>
+    </div>
+  `;
+}
+
+function renderIssueModal() {
+  if (!selectedIssue) return '';
+
+  return `
+    <div class="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 modal-backdrop" onclick="closeIssueModal()">
+      <div class="glass modal-panel rounded-[32px] w-full max-w-5xl max-h-[92vh] overflow-y-auto hide-scrollbar p-6 md:p-8" onclick="event.stopPropagation()">
+        <div class="flex items-start justify-between gap-4 mb-7">
+          <div>
+            <p class="text-sm opacity-70">${selectedIssue.issueCode}</p>
+            <h2 class="text-3xl font-black mt-1">${selectedIssue.category}</h2>
+            <p class="opacity-75 mt-2">${selectedIssue.location} • ${selectedIssue.building || '-'}</p>
+          </div>
+          <button onclick="closeIssueModal()" class="w-12 h-12 rounded-2xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-bold transition hover:scale-105">✕</button>
+        </div>
+
+        <div class="grid lg:grid-cols-[1.08fr_0.92fr] gap-6">
+          <div class="space-y-6">
+            <div class="surface rounded-[26px] p-6">
+              <div class="flex flex-wrap gap-3 mb-5">
+                <span class="px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(selectedIssue.status)}">${getStatusText(selectedIssue.status)}</span>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold ${getPriorityBadge(selectedIssue.priority)}">${selectedIssue.priority} priority</span>
+                ${selectedIssue.escalated ? '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400">Emergency escalation</span>' : ''}
+              </div>
+
+              <p class="leading-8 opacity-85">${selectedIssue.description}</p>
+
+              <div class="grid md:grid-cols-2 gap-4 mt-6 text-sm opacity-75">
+                <p><strong>Student:</strong> ${selectedIssue.userName}</p>
+                <p><strong>Email:</strong> ${selectedIssue.userEmail}</p>
+                <p><strong>Exact spot:</strong> ${selectedIssue.exactSpot || '-'}</p>
+                <p><strong>Expected resolution:</strong> ${selectedIssue.dueDate || '-'}</p>
+                <p><strong>Resolved by:</strong> ${selectedIssue.resolvedBy || '-'}</p>
+                <p><strong>Notification:</strong> ${selectedIssue.notificationText || '-'}</p>
+              </div>
+
+              ${selectedIssue.imageUrl ? `
+                <img src="${selectedIssue.imageUrl}" class="mt-6 rounded-[24px] w-full max-h-[360px] object-cover border border-slate-200/20 shadow-xl">
+              ` : ''}
+            </div>
+
+            <div class="surface rounded-[26px] p-6">
+              <h3 class="text-xl font-black mb-5">Issue timeline</h3>
+              <div class="space-y-5">${buildTimeline(selectedIssue) || '<p class="opacity-70">No timeline yet.</p>'}</div>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="surface rounded-[26px] p-6">
+              <h3 class="text-xl font-black mb-4">Comments</h3>
+              <div class="space-y-3 max-h-64 overflow-y-auto hide-scrollbar pr-1">
+                ${(selectedIssue.comments || []).length ? (selectedIssue.comments || []).map(c => `
+                  <div class="rounded-2xl p-4 bg-slate-500/5 border border-slate-300/10">
+                    <p class="font-semibold text-sm">${c.by} <span class="opacity-60">• ${c.role}</span></p>
+                    <p class="text-sm mt-1.5 opacity-80 leading-6">${c.text}</p>
+                    <p class="text-xs mt-1.5 opacity-50">${formatDate(c.at)}</p>
+                  </div>`).join('') : '<p class="opacity-70">No comments yet.</p>'}
+              </div>
+
+              <textarea id="commentBox" oninput="commentDraft=this.value" class="mt-4 w-full rounded-2xl p-4 bg-transparent border border-slate-300/20 outline-none focus:ring-4 focus:ring-purple-500/10" rows="4" placeholder="Write a comment...">${commentDraft}</textarea>
+              <button onclick="saveComment()" class="glow-btn mt-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold">Add Comment</button>
+            </div>
+
+            ${currentUser.role === 'admin' ? `
+              <div class="surface rounded-[26px] p-6">
+                <h3 class="text-xl font-black mb-4">Admin notes</h3>
+                <textarea id="adminNotesBox" oninput="adminNoteDraft=this.value" class="w-full rounded-2xl p-4 bg-transparent border border-slate-300/20 outline-none focus:ring-4 focus:ring-emerald-500/10" rows="6" placeholder="Add internal admin notes...">${selectedIssue.adminNotes || ''}</textarea>
+                <button onclick="saveAdminNotes()" class="mt-3 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Save Notes</button>
+              </div>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderApp() {
+  const visibleIssues = getFilteredIssues();
+  const sourceForStats = currentUser?.role === 'student'
+    ? allIssues.filter(i => i.userId === currentUser.uid)
+    : allIssues;
+  const stats = getStats(sourceForStats);
+  const resolutionRate = stats.total ? Math.round((stats.resolved / stats.total) * 100) : 0;
+  const openRate = stats.total ? Math.round((stats.open / stats.total) * 100) : 0;
+  const emergencyRate = stats.total ? Math.round((stats.emergency / stats.total) * 100) : 0;
+
+  return `
+    <div class="min-h-screen">
+      <div id="toastHost" class="fixed top-5 right-5 z-[100] space-y-3"></div>
+
+      <div class="grid lg:grid-cols-[300px_1fr] min-h-screen">
+        <aside class="${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 slide-in-left fixed lg:sticky top-0 z-50 lg:z-10 h-screen w-[300px] glass p-5 transition-transform duration-300 bg-mesh lg:bg-none text-white lg:text-[var(--text-main)]">
+          <div class="flex items-center justify-between mb-9">
+            <div>
+              <h1 class="text-3xl font-black">Campus Care</h1>
+              <p class="text-sm opacity-75">CUJ Smart Helpdesk</p>
+            </div>
+            <button class="lg:hidden w-10 h-10 rounded-xl bg-white/10" onclick="toggleSidebar(false)">✕</button>
+          </div>
+
+          <div class="flex items-center gap-3 p-3 rounded-[24px] surface mb-7">
+            <div class="w-14 h-14 rounded-[20px] overflow-hidden bg-gradient-to-br from-purple-500 to-blue-500 text-white flex items-center justify-center font-bold text-lg shadow-lg">
+              ${currentUser.photoURL
+                ? `<img src="${currentUser.photoURL}" class="w-full h-full object-cover">`
+                : (currentUser.displayName || 'U').charAt(0).toUpperCase()}
+            </div>
+            <div class="min-w-0">
+              <p class="font-bold truncate">${currentUser.displayName || 'User'}</p>
+              <p class="text-xs opacity-70 truncate">${currentUser.email || ''}</p>
+              <p class="text-xs uppercase tracking-wider mt-1 opacity-60">${currentUser.role}</p>
+            </div>
+          </div>
+
+          <nav class="space-y-2.5">
+            ${[
+              ['dashboard','📊','Dashboard'],
+              ['issues','🧾','Issues'],
+              ['analytics','📈','Analytics'],
+              ['report','➕','Report Issue']
+            ].map(([key,icon,label]) => `
+              <button onclick="openView('${key}')" class="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-left font-semibold transition ${activeView===key ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg' : 'surface hover:translate-x-1'}">
+                <span>${icon}</span><span>${label}</span>
+              </button>
+            `).join('')}
+          </nav>
+
+          <div class="soft-divider my-6"></div>
+
+          <div class="space-y-3">
+            <button onclick="toggleTheme()" class="w-full px-4 py-3.5 rounded-2xl surface font-semibold transition hover:translate-y-[-1px]">
+              ${darkMode ? '☀️ Light mode' : '🌙 Dark mode'}
+            </button>
+            <button onclick="logout()" class="w-full px-4 py-3.5 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-semibold transition">
+              Logout
+            </button>
+          </div>
+
+          <div class="mt-7 grid grid-cols-2 gap-3">
+            <div class="surface rounded-[22px] p-4 stat-tile">
+              <p class="text-xs opacity-70">Open</p>
+              <p class="text-2xl font-black mt-1 counter" data-target="${stats.open}">0</p>
+            </div>
+            <div class="surface rounded-[22px] p-4 stat-tile">
+              <p class="text-xs opacity-70">Resolved</p>
+              <p class="text-2xl font-black mt-1 counter" data-target="${stats.resolved}">0</p>
+            </div>
+          </div>
+        </aside>
+
+        <main class="min-h-screen p-4 md:p-6 lg:p-8">
+          <section class="bg-mesh hero-glow rounded-[36px] overflow-hidden p-6 md:p-9 text-white relative mb-7">
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+
+            <button class="lg:hidden mb-5 px-4 py-2 rounded-2xl bg-white/10 border border-white/15" onclick="toggleSidebar(true)">☰ Menu</button>
+
+            <div class="grid xl:grid-cols-[1.18fr_0.82fr] gap-10 items-center relative z-10">
+              <div class="fade-up">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-4 py-2 rounded-full text-sm font-medium mb-6">
+                  <span>✨</span>
+                  <span>${currentUser.role === 'admin' ? 'Admin control center' : 'Student dashboard'}</span>
+                </div>
+
+                <h2 class="text-4xl md:text-6xl font-black leading-[1.08] mb-5">
+                  Cleaner UI. Smarter workflow. Real utility.
+                </h2>
+                <p class="text-white/80 text-lg leading-8 max-w-2xl">
+                  Report with images, track timelines, comment on issues, filter smartly, and monitor trends with a premium dashboard.
+                </p>
+
+                <div class="flex flex-wrap gap-3 mt-7">
+                  <button onclick="openView('report');toggleForm(true)" class="glow-btn px-6 py-3.5 rounded-2xl bg-white text-slate-900 font-bold">
+                    Report New Issue
+                  </button>
+                  <button onclick="openView('analytics')" class="px-6 py-3.5 rounded-2xl bg-white/10 border border-white/20 font-semibold transition hover:bg-white/15">
+                    View Analytics
+                  </button>
+                </div>
+              </div>
+
+              <div id="heroTilt" class="hero-tilt floating-card glass rounded-[30px] p-5 md:p-6 grid grid-cols-2 gap-4">
+                ${[
+                  ['Total', stats.total],
+                  ['Pending', stats.pending],
+                  ['In Progress', stats.inProgress],
+                  ['Resolved', stats.resolved]
+                ].map((item, idx) => `
+                  <div class="bg-white text-slate-900 rounded-[24px] p-5 stat-tile fade-scale stagger-${idx+1}">
+                    <p class="text-sm text-slate-500">${item[0]}</p>
+                    <p class="text-4xl font-black mt-2 counter" data-target="${item[1]}">0</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="grid xl:grid-cols-[1.52fr_0.86fr] gap-7">
+            <div class="space-y-7">
+              ${(activeView === 'dashboard' || activeView === 'issues' || activeView === 'report') ? `
+                <div class="glass rounded-[32px] p-6 md:p-8 fade-up">
+                  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-7">
+                    <div>
+                      <h3 class="text-3xl font-black">${activeView === 'analytics' ? 'Analytics' : 'Issue Dashboard'}</h3>
+                      <p class="opacity-70 mt-1.5">Search, sort, filter, edit, comment and manage issues practically.</p>
+                    </div>
+                    <button onclick="toggleForm()" class="glow-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold">
+                      ${showForm ? 'Close Form' : 'Open Form'}
+                    </button>
+                  </div>
+
+                  <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+                    <input
+                      type="text"
+                      value="${searchTerm}"
+                      oninput="searchTerm=this.value.toLowerCase();render();setTimeout(() => { renderCharts(); initCounters(); }, 40)"
+                      placeholder="Search by email or issue ID"
+                      class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none focus:ring-4 focus:ring-purple-500/10"
+                    >
+                    <select onchange="selectedSort=this.value;render();setTimeout(() => { renderCharts(); initCounters(); }, 40)" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                      <option value="latest" ${selectedSort==='latest'?'selected':''}>Latest</option>
+                      <option value="oldest" ${selectedSort==='oldest'?'selected':''}>Oldest</option>
+                      <option value="priority" ${selectedSort==='priority'?'selected':''}>Priority</option>
+                      <option value="status" ${selectedSort==='status'?'selected':''}>Status</option>
+                    </select>
+                    <select onchange="filterCategory=this.value;render();setTimeout(() => { renderCharts(); initCounters(); }, 40)" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                      <option value="all">All Categories</option>
+                      ${categories.map(c => `<option value="${c}" ${filterCategory===c?'selected':''}>${c}</option>`).join('')}
+                    </select>
+                    <select onchange="filterPriority=this.value;render();setTimeout(() => { renderCharts(); initCounters(); }, 40)" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                      <option value="all">All Priorities</option>
+                      ${['low','medium','high'].map(c => `<option value="${c}" ${filterPriority===c?'selected':''}>${c}</option>`).join('')}
+                    </select>
+                  </div>
+
+                  <div class="grid md:grid-cols-2 gap-4 mb-7">
+                    <select onchange="filterDate=this.value;render();setTimeout(() => { renderCharts(); initCounters(); }, 40)" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                      <option value="all">Any Date</option>
+                      <option value="today" ${filterDate==='today'?'selected':''}>Today</option>
+                      <option value="week" ${filterDate==='week'?'selected':''}>Last 7 days</option>
+                      <option value="month" ${filterDate==='month'?'selected':''}>Last 30 days</option>
+                    </select>
+
+                    ${currentUser.role === 'admin' ? `
+                      <div class="flex flex-wrap gap-2">
+                        ${['all','pending','in_progress','resolved'].map(s => `
+                          <button onclick="setAdminFilter('${s}')" class="px-4 py-3 rounded-2xl font-semibold transition ${adminFilterStatus===s?'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg':'surface hover:translate-y-[-1px]'}">
+                            ${s === 'in_progress' ? 'In Progress' : s.charAt(0).toUpperCase()+s.slice(1)}
+                          </button>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  ${showForm || activeView === 'report' ? `
+                    <div class="surface rounded-[30px] p-6 md:p-7 mb-8 fade-scale">
+                      <h4 class="text-2xl font-black mb-1">${editingIssueId ? 'Edit issue' : 'Report new issue'}</h4>
+                      <p class="opacity-70 text-sm mb-7">Add complete details for quicker action and better analytics.</p>
+
+                      <div class="grid md:grid-cols-2 gap-4">
+                        <select id="categorySelect" onchange="bindFormValues()" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                          <option value="">Select category *</option>
+                          ${categories.map(c => `<option value="${c}" ${formData.category===c?'selected':''}>${c}</option>`).join('')}
+                        </select>
+
+                        <select id="buildingSelect" onchange="bindFormValues()" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                          <option value="">Building/Block *</option>
+                          ${locationOptions.map(c => `<option value="${c}" ${formData.building===c?'selected':''}>${c}</option>`).join('')}
+                        </select>
+
+                        <input id="locationInput" value="${formData.location}" oninput="bindFormValues()" placeholder="Location * (example: Room 203)" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                        <input id="spotInput" value="${formData.exactSpot}" oninput="bindFormValues()" placeholder="Exact spot / landmark" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+
+                        <select onchange="formData.priority=this.value" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+                          ${['low','medium','high'].map(p => `<option value="${p}" ${formData.priority===p?'selected':''}>${p} priority</option>`).join('')}
+                        </select>
+
+                        <input id="dueDateInput" type="date" value="${formData.dueDate}" oninput="bindFormValues()" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none">
+
+                        <textarea id="descriptionInput" oninput="bindFormValues()" rows="5" class="surface rounded-2xl px-4 py-3.5 bg-transparent outline-none md:col-span-2" placeholder="Describe the issue clearly *">${formData.description}</textarea>
+
+                        <div class="md:col-span-2">
+                          <label class="block mb-2.5 font-semibold">Upload image</label>
+                          <input type="file" accept="image/*" onchange="onImageSelected(this)" class="surface rounded-2xl px-4 py-3.5 w-full">
+                          ${imagePreview ? `<img src="${imagePreview}" class="mt-4 rounded-[24px] max-h-56 object-cover border border-slate-300/20 shadow-lg">` : ''}
+                        </div>
+                      </div>
+
+                      ${generateDuplicateHint() ? `<div class="mt-4 rounded-2xl px-4 py-3 bg-amber-500/10 text-amber-500 border border-amber-500/20">${generateDuplicateHint()}</div>` : ''}
+
+                      <div class="flex flex-col sm:flex-row gap-4 mt-7">
+                        <button onclick="submitIssue()" class="glow-btn flex-1 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold">
+                          ${editingIssueId ? 'Update Issue' : 'Submit Issue'}
+                        </button>
+                        <button onclick="toggleForm(false)" class="px-6 py-3.5 rounded-2xl surface font-semibold transition hover:translate-y-[-1px]">
+                          Cancel
+                        </button>
+                      </div>
+
+                      <p class="text-xs opacity-55 mt-4">Email confirmation placeholder included as status field. For real email delivery, connect Firebase Functions or EmailJS.</p>
+                    </div>
+                  ` : ''}
+
+                  <div class="space-y-5">
+                    ${isLoading ? renderSkeletons() : (visibleIssues.length ? visibleIssues.map((issue, index) => renderIssueCard(issue, index)).join('') : createEmptyState())}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${activeView === 'analytics' ? `
+                <div class="glass rounded-[32px] p-6 md:p-8 fade-up">
+                  <div class="flex items-center justify-between gap-4 mb-7">
+                    <div>
+                      <h3 class="text-3xl font-black">Analytics</h3>
+                      <p class="opacity-70 mt-1.5">Track trends, categories and monthly reporting behavior.</p>
+                    </div>
+                  </div>
+
+                  <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-5 mb-7">
+                    <div class="surface rounded-[26px] p-5 stat-tile">
+                      <p class="text-sm opacity-70">Most reported location</p>
+                      <p class="text-xl font-black mt-2">${stats.mostReportedLocation}</p>
+                    </div>
+                    <div class="surface rounded-[26px] p-5 stat-tile">
+                      <p class="text-sm opacity-70">Most common category</p>
+                      <p class="text-xl font-black mt-2">${stats.mostCommonCategory}</p>
+                    </div>
+                    <div class="surface rounded-[26px] p-5 stat-tile">
+                      <p class="text-sm opacity-70">Emergency issues</p>
+                      <p class="text-xl font-black mt-2 counter" data-target="${stats.emergency}">0</p>
+                    </div>
+                    <div class="surface rounded-[26px] p-5 stat-tile">
+                      <p class="text-sm opacity-70">Resolution rate</p>
+                      <p class="text-xl font-black mt-2">${resolutionRate}%</p>
+                    </div>
+                  </div>
+
+                  <div class="surface rounded-[28px] p-5">
+                    <canvas id="issuesChart" height="110"></canvas>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="space-y-7">
+              <div class="glass rounded-[32px] p-6 fade-up">
+                <h3 class="text-xl font-black mb-5">Smart insights</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-5">
+                  ${renderProgressRing('Resolution Rate', resolutionRate)}
+                  ${renderProgressRing('Open Issues Rate', openRate)}
+                  ${renderProgressRing('Emergency Rate', emergencyRate)}
+                </div>
+              </div>
+
+              <div class="glass rounded-[32px] p-6 fade-up">
+                <h3 class="text-xl font-black mb-5">Quick overview</h3>
+                <div class="space-y-4">
+                  ${[
+                    ['High priority', stats.high, '🚨'],
+                    ['Open issues', stats.open, '📌'],
+                    ['Most common category', stats.mostCommonCategory, '📂'],
+                    ['Most reported location', stats.mostReportedLocation, '📍']
+                  ].map((item, idx) => `
+                    <div class="surface premium-card rounded-[24px] p-4 flex items-center justify-between gap-4 fade-up stagger-${idx+1}">
+                      <div>
+                        <p class="text-sm opacity-70">${item[0]}</p>
+                        <p class="text-2xl font-black mt-1 ${typeof item[1] === 'number' ? 'counter' : ''}" ${typeof item[1] === 'number' ? `data-target="${item[1]}"` : ''}>${typeof item[1] === 'number' ? '0' : item[1]}</p>
+                      </div>
+                      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500/15 to-blue-500/15 flex items-center justify-center text-xl">${item[2]}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="glass rounded-[32px] p-6 fade-up">
+                <h3 class="text-xl font-black mb-5">Recent activity</h3>
+                <div class="space-y-4">
+                  ${getFilteredIssues().slice(0,3).map((issue, idx) => `
+                    <div class="surface premium-card rounded-[24px] p-4 fade-up stagger-${idx+1}">
+                      <p class="font-semibold">${issue.issueCode} • ${issue.category}</p>
+                      <p class="text-sm opacity-70 mt-1.5 line-clamp-2 leading-6">${issue.description}</p>
+                      <p class="text-xs opacity-55 mt-2.5">${formatDate(issue.createdAt)}</p>
+                    </div>`).join('') || '<p class="opacity-70">No activity yet.</p>'}
+                </div>
+              </div>
+
+              <div class="glass rounded-[32px] p-6 fade-up">
+                <h3 class="text-xl font-black mb-5">Why this stands out</h3>
+                <div class="space-y-3 text-sm opacity-80">
+                  <div class="surface premium-card rounded-[22px] p-4">Image upload support through Firebase Storage.</div>
+                  <div class="surface premium-card rounded-[22px] p-4">Comments, timeline, admin notes and edit/delete.</div>
+                  <div class="surface premium-card rounded-[22px] p-4">Escalation flag for long pending issues.</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      ${renderIssueModal()}
+    </div>`;
+}
+
+function render() {
+  const root = document.getElementById('root');
+  root.innerHTML = currentUser ? renderApp() : renderLogin();
+}
+
+function renderCharts() {
+  const canvas = document.getElementById('issuesChart');
+  if (!canvas || !currentUser) return;
+
+  const source = currentUser.role === 'student'
+    ? allIssues.filter(i => i.userId === currentUser.uid)
+    : allIssues;
+
+  const stats = getStats(source);
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const values = months.map(m => stats.monthly[m] || 0);
+
+  if (chartRef) chartRef.destroy();
+
+  chartRef = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Issues per month',
+        data: values,
+        borderRadius: 14,
+        backgroundColor: darkMode ? 'rgba(129, 140, 248, 0.78)' : 'rgba(99, 102, 241, 0.72)',
+        hoverBackgroundColor: darkMode ? 'rgba(96, 165, 250, 0.88)' : 'rgba(59, 130, 246, 0.82)'
+      }]
+    },
+    options: {
+      animation: {
+        duration: 1200,
+        easing: 'easeOutQuart'
+      },
+      responsive: true,
+      plugins: {
+        legend: {
+          labels: {
+            color: darkMode ? '#e2e8f0' : '#0f172a'
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: darkMode ? '#cbd5e1' : '#334155' },
+          grid: { color: 'rgba(148,163,184,0.1)' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: darkMode ? '#cbd5e1' : '#334155' },
+          grid: { color: 'rgba(148,163,184,0.1)' }
+        }
+      }
+    }
+  });
+}
+
+function initCounters() {
+  const counters = document.querySelectorAll('.counter');
+  counters.forEach(el => {
+    const target = Number(el.getAttribute('data-target') || 0);
+    const duration = 900;
+    const startTime = performance.now();
+
+    function update(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(target * eased);
+      if (progress < 1) requestAnimationFrame(update);
+      else el.textContent = target;
+    }
+    requestAnimationFrame(update);
+  });
+}
+
+function initHeroTilt() {
+  const card = document.getElementById('heroTilt');
+  if (!card || window.innerWidth < 1024) return;
+
+  card.onmousemove = (e) => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const rotateY = ((x / rect.width) - 0.5) * 8;
+    const rotateX = ((y / rect.height) - 0.5) * -8;
+    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+  };
+
+  card.onmouseleave = () => {
+    card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+  };
+}
+
+auth.onAuthStateChanged(async user => {
+  currentUser = user;
+
+  if (!user) {
+    allIssues = [];
+    isLoading = false;
+    render();
+    return;
+  }
+
+  isLoading = true;
+  const role = user.email === ADMIN_EMAIL ? 'admin' : 'student';
+  currentUser.role = role;
+
+  await db.ref('users/' + user.uid).update({
+    name: user.displayName || 'User',
+    email: user.email || '',
+    role,
+    lastLogin: Date.now()
+  });
+
+  db.ref('issues').on('value', snap => {
+    const data = snap.val() || {};
+    allIssues = Object.keys(data)
+      .map(id => ({ id, ...data[id] }))
+      .sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    allIssues = allIssues.map((issue, index) => ({
+      ...issue,
+      issueCode: issue.issueCode || makeIssueCode(index + 1),
+      escalated: calculateEscalation(issue.createdAt, issue.status)
+    }));
+
+    if (selectedIssue) {
+      selectedIssue = allIssues.find(i => i.id === selectedIssue.id) || null;
+    }
+
+    isLoading = false;
+    render();
+    setTimeout(() => {
+      renderCharts();
+      initCounters();
+      initHeroTilt();
+    }, 80);
+  });
+});
+
+window.addEventListener('resize', () => {
+  initHeroTilt();
+});
+
+render();
+</script>
+</body>
+</html>
